@@ -2,7 +2,7 @@
 
 ![](https://img.shields.io/gitlab/pipeline-status/otium-hq/epub-audiobook?branch=main&logo=gitlab)
 ![](https://gitlab.com/otium-hq/epub-audiobook/badges/main/coverage.svg)
-![](https://img.shields.io/badge/3.13.2-gray?logo=python)
+![](https://img.shields.io/badge/3.14.3-gray?logo=python)
 
 ## 📖 About
 
