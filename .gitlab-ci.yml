@@ -1,0 +1,39 @@
+stages:
+  - check
+  - image
+  - mirror
+
+variables:
+  UPSTREAM_VERSION: "0.8.8"   # upstream release this fork is rebased on
+
+checks:
+  stage: check
+  script:
+    # Reason: the shell runner has no Python 3.11; test on the same base the Dockerfile ships
+    - >-
+      docker run --rm -v "$CI_PROJECT_DIR":/src:ro python:3.11-slim-trixie sh -c
+      'cp -r /src /w && cd /w && pip install -q --root-user-action=ignore -r requirements.txt pytest
+      && python -m pytest -q -p no:cacheprovider tests'
+
+build-image:
+  stage: image
+  script:
+    # Reason: tag = upstream version + our commit, so the playbook pins an exact build
+    - TAG="$CI_REGISTRY_IMAGE:$UPSTREAM_VERSION-$CI_COMMIT_SHORT_SHA"
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -t "$TAG" .
+    - docker push "$TAG"
+    - echo "pushed $TAG"
+  only:
+    - main
+
+mirror:
+  stage: mirror
+  variables:
+    GIT_STRATEGY: clone
+    GIT_DEPTH: 0
+  script:
+    - git checkout -B main
+    - git push --mirror git@github.com:otium-hq/epub-audiobook.git
+  only:
+    - main
