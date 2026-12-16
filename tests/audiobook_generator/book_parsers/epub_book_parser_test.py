@@ -47,6 +47,44 @@ class TestGetBookParser(unittest.TestCase):
 
         self.assertEqual([title for title, _ in chapters], ["First", "Second"])
 
+    def test_cover_comes_from_the_epub(self):
+        cover = b"\x89PNG\r\n\x1a\nnot really a png"
+        book = epub.EpubBook()
+        book.set_identifier("cover-test")
+        book.set_title("Covered")
+        book.set_cover("cover.png", cover)
+        chapter = epub.EpubHtml(uid="c1", file_name="c1.xhtml", content="<h1>One</h1>")
+        book.add_item(chapter)
+        book.add_item(epub.EpubNcx())
+        book.add_item(epub.EpubNav())
+        book.spine = [chapter]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "cover.epub")
+            epub.write_epub(path, book)
+            config = get_azure_config()
+            config.input_file = path
+            config.search_and_replace_file = None
+            self.assertEqual(EpubBookParser(config).get_book_cover(), (cover, ".png"))
+
+    def test_book_without_cover_has_no_cover(self):
+        book = epub.EpubBook()
+        book.set_identifier("no-cover")
+        book.set_title("Bare")
+        chapter = epub.EpubHtml(uid="c1", file_name="c1.xhtml", content="<h1>One</h1>")
+        book.add_item(chapter)
+        book.add_item(epub.EpubNcx())
+        book.add_item(epub.EpubNav())
+        book.spine = [chapter]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "bare.epub")
+            epub.write_epub(path, book)
+            config = get_azure_config()
+            config.input_file = path
+            config.search_and_replace_file = None
+            self.assertIsNone(EpubBookParser(config).get_book_cover())
+
     def test_unsupported_file_format(self):
         # Set up a config mock with an unsupported file extension
         config = MagicMock(input_file='book.unsupported')

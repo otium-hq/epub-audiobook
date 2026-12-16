@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 from typing import List, Tuple
 
@@ -38,6 +39,25 @@ class EpubBookParser(BaseBookParser):
         if self.book.get_metadata('DC', 'creator'):
             return self.book.get_metadata("DC", "creator")[0][0]
         return "Unknown"
+
+    def get_book_cover(self):
+        cover = next(
+            (item for item in self.book.get_items() if item.get_type() == ebooklib.ITEM_COVER),
+            None,
+        )
+        if cover is None:
+            for _, attrs in self.book.metadata.get(None, {}).get("cover", []):
+                cover = self.book.get_item_with_id(attrs.get("content"))
+                if cover is not None:
+                    break
+        if cover is None:
+            return None
+        ext = os.path.splitext(cover.file_name)[1].lower()
+        if ext == ".jpeg":
+            ext = ".jpg"
+        if ext not in (".jpg", ".png", ".webp", ".gif"):
+            return None
+        return cover.get_content(), ext
 
     def get_chapters(self, break_string) -> List[Tuple[str, str]]:
         chapters = []

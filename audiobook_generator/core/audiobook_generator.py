@@ -92,6 +92,11 @@ class AudiobookGenerator:
             tts_provider = get_tts_provider(self.config)
 
             os.makedirs(self.config.output_folder, exist_ok=True)
+            cover = book_parser.get_book_cover()
+            if cover:
+                content, ext = cover
+                with open(os.path.join(self.config.output_folder, f"cover{ext}"), "wb") as f:
+                    f.write(content)
             chapters = book_parser.get_chapters(tts_provider.get_break_string())
             # Filter out empty or very short chapters
             chapters = [(title, text) for title, text in chapters if text.strip()]
